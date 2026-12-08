@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TiffinPass — Zero-Surprise Meals for Students &amp; Pros</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FAF9F6',
+            forest: {
+              900: '#0F5132',
+              800: '#146C43',
+              700: '#047857',
+              50: '#ECFDF5'
+            },
+            terracotta: {
+              600: '#D97706',
+              500: '#F59E0B',
+              50: '#FFFBEB'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FAF9F6;
+      color: #0F172A;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .route-dash {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- ==================== CLEAN TOP NAVIGATION BAR ==================== -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Left: Brand Logo + Tagline + Pass Toggle + How We Earn -->
+      <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+        <div class="flex items-center gap-2.5 cursor-pointer" id="brand-home-btn">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#0F5132] to-[#047857] text-white font-display font-extrabold flex items-center justify-center text-base shadow-sm">
+            TP
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">TiffinPass</span>
+              <span id="cloud-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="cloud-status-text">Connecting...</span>
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 font-medium hidden sm:block">Zero-Surprise Meals for Students &amp; Pros</p>
+          </div>
+        </div>
+
+        <!-- Pass Toggle Pill -->
+        <div class="flex items-center bg-stone-100 p-1 rounded-xl border border-stone-200/80">
+          <button type="button" id="btn-pass-active" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1">
+            <span>🎓 Student/Pro Pass ₹99/mo • ₹0 Fee</span>
+          </button>
+          <button type="button" id="btn-pass-guest" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all">
+            <span>Standard User</span>
+          </button>
+        </div>
+
+        <!-- Compact 'How We Earn' Popover Trigger -->
+        <button type="button" id="btn-open-revenue" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100/80 text-amber-800 border border-amber-200/90 text-xs font-bold transition-colors">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span>How We Earn</span>
+        </button>
+      </div>
+
+      <!-- Right: 2 Clean Ecosystem Tabs -->
+      <nav class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200/80" aria-label="Primary Views">
+        <button type="button" data-view="customer" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span>Customer App</span>
+        </button>
+        <button type="button" data-view="partner" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Partner Sync (Kitchen &amp; Rider)</span>
+          <span id="partner-live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ================================================================ -->
+    <!-- VIEW 1: CUSTOMER APP (4-STAGE END-TO-END FLOW)                   -->
+    <!-- ================================================================ -->
+    <section id="view-customer" class="space-y-6">
+
+      <!-- Clean 4-Stage Progress Indicator -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 p-3.5 sm:p-4 shadow-2xs">
+        <div id="stage-stepper" class="grid grid-cols-4 gap-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- ==================== STAGE 1: BROWSE & SELECT MEALS ==================== -->
+      <div id="cust-stage-1" class="cust-stage space-y-6">
+        <!-- Hero Banner -->
+        <div class="bg-gradient-to-br from-[#0F5132] via-[#146C43] to-[#047857] text-white rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-2.5 max-w-xl">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-amber-200 text-xs font-bold">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              <span id="hero-badge-text">Student &amp; Pro Pass Active • ₹0 Delivery &amp; Platform Fee</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+              Daily Homestyle &amp; Office Meals Without Checkout Fee Shock.
+            </h1>
+            <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+              Every price you see is <strong>all-inclusive</strong> (packaging + GST included). Drop at your Campus Gate or IT Park Lobby for ₹0 delivery.
+            </p>
+          </div>
+
+          <!-- Search Input -->
+          <div class="w-full lg:w-80 shrink-0 space-y-2">
+            <label for="meal-search" class="block text-xs font-bold text-emerald-100">Search Meals or Kitchens</label>
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input id="meal-search" type="text" placeholder="Search Thali, Protein Bowl, Dosa..." class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white text-slate-900 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-xs" />
+              <button type="button" id="btn-clear-search" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-700">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Filter Chips -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="filter-chips-bar">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- 6 Realistic Meals Grid -->
+        <div id="meals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pb-24">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Floating Bottom Cart Bar (Stage 1) -->
+      <div id="floating-cart-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-2xl bg-[#0F5132] text-white rounded-2xl px-5 py-3.5 shadow-xl border border-emerald-600/50 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div id="float-count" class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-extrabold text-sm">1</div>
+          <div>
+            <div id="float-title" class="text-sm font-extrabold">₹119 All-Inclusive • 1 meal</div>
+            <div id="float-sub" class="text-[11px] text-emerald-200">₹0 Delivery via Campus/Office Drop Zone</div>
+          </div>
+        </div>
+        <button type="button" id="btn-to-checkout" class="px-4 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-xs transition-colors">
+          <span>Review &amp; Checkout</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- ==================== STAGE 2: SMART CHECKOUT & PAYMENT ==================== -->
+      <div id="cust-stage-2" class="cust-stage hidden space-y-5">
+        <button type="button" id="btn-back-stage1" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#0F5132]">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Back to Meals</span>
+        </button>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left Column: Delivery Mode, Break Slot & Payment -->
+          <div class="lg:col-span-7 space-y-5">
+            
+            <!-- Cart Items -->
+            <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                <h2 class="text-base font-extrabold text-slate-900">Selected Meals</h2>
+                <span class="text-xs font-semibold text-emerald-700">Packaging &amp; GST Included</span>
+              </div>
+              <div id="checkout-cart-list" class="divide-y divide-stone-100">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Delivery Mode Selector (2 Visual Cards) -->
+            <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-2xs space-y-3.5">
+              <h3 class="text-sm font-extrabold text-slate-900">1. Choose Delivery Mode</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <!-- Card A: Smart Campus / Office Drop Zone -->
+                <label id="card-mode-dropzone" class="p-4 rounded-2xl border-2 border-[#0F5132] bg-emerald-50/50 cursor-pointer transition-all flex items-start gap-3">
+                  <input type="radio" name="delMode" value="dropzone" checked class="mt-1 accent-[#0F5132]" />
+                  <div class="space-y-1.5 w-full">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-extrabold text-slate-900">Smart Drop Zone</span>
+                      <span id="badge-dz-fee" class="px-2 py-0.5 rounded-md bg-[#047857] text-white text-[10px] font-extrabold">₹0 FEE</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 leading-snug">Batch drop at Main Gate / IT Park Lobby • Saves ₹29</p>
+                    <select id="select-drop-hub" class="w-full mt-1 text-[11px] font-bold bg-white border border-emerald-300 rounded-lg px-2 py-1.5 text-slate-800 focus:outline-none">
+                      <option value="Campus Main Gate Hub">Campus Main Gate Hub</option>
+                      <option value="IT Park Tower-A Lobby">IT Park Tower-A Lobby</option>
+                      <option value="Boys/Girls Hostel Gate 2">Boys/Girls Hostel Gate 2</option>
+                    </select>
+                  </div>
+                </label>
+
+                <!-- Card B: Direct Doorstep Delivery -->
+                <label id="card-mode-doorstep" class="p-4 rounded-2xl border border-stone-200 bg-white cursor-pointer transition-all flex items-start gap-3">
+                  <input type="radio" name="delMode" value="doorstep" class="mt-1 accent-[#0F5132]" />
+                  <div class="space-y-1.5 w-full">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-extrabold text-slate-900">Direct Doorstep</span>
+                      <span class="px-2 py-0.5 rounded-md bg-stone-200 text-slate-800 text-[10px] font-extrabold">₹29 FEE</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 leading-snug">Individual rider drop directly to your flat or room door.</p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Delivery Slot Selector -->
+            <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-2xs space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">2. Choose Break / Meal Slot</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="slot-selector-grid">
+                <button type="button" data-slot="ASAP • 22 mins" class="slot-chip-btn p-3 rounded-xl border-2 border-[#0F5132] bg-emerald-50/50 text-left">
+                  <div class="text-xs font-extrabold text-slate-900">ASAP • 22 mins</div>
+                  <div class="text-[11px] text-emerald-700 font-semibold">Next batch dispatch</div>
+                </button>
+                <button type="button" data-slot="1:00 PM Lunch Break" class="slot-chip-btn p-3 rounded-xl border border-stone-200 bg-white text-left">
+                  <div class="text-xs font-extrabold text-slate-900">1:00 PM Lunch Break</div>
+                  <div class="text-[11px] text-slate-500">College / Office break</div>
+                </button>
+                <button type="button" data-slot="8:30 PM Hostel Dinner" class="slot-chip-btn p-3 rounded-xl border border-stone-200 bg-white text-left">
+                  <div class="text-xs font-extrabold text-slate-900">8:30 PM Hostel Dinner</div>
+                  <div class="text-[11px] text-slate-500">Evening hub drop</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Payment Method Selector -->
+            <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">3. Payment Method</h3>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">Instant Simulated Checkout</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5" id="payment-grid">
+                <button type="button" data-pay="UPI Instant" class="pay-chip-btn p-3 rounded-xl border-2 border-[#0F5132] bg-emerald-50/50 text-center">
+                  <div class="text-xs font-extrabold text-slate-900">UPI</div>
+                  <div class="text-[10px] text-slate-500">GPay / PhonePe</div>
+                </button>
+                <button type="button" data-pay="Campus Wallet" class="pay-chip-btn p-3 rounded-xl border border-stone-200 bg-white text-center">
+                  <div class="text-xs font-extrabold text-slate-900">Campus Wallet</div>
+                  <div class="text-[10px] text-emerald-700 font-semibold">₹650 Bal</div>
+                </button>
+                <button type="button" data-pay="Card" class="pay-chip-btn p-3 rounded-xl border border-stone-200 bg-white text-center">
+                  <div class="text-xs font-extrabold text-slate-900">Card</div>
+                  <div class="text-[10px] text-slate-500">Debit / Credit</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Promo Chips & Itemized Zero-Surprise Bill -->
+          <div class="lg:col-span-5 space-y-4">
+            <!-- Promo Quick-Apply Chips -->
+            <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-2xs space-y-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="ticket-percent" class="w-4 h-4 text-amber-600"></i>
+                <h3 class="text-sm font-extrabold text-slate-900">Quick-Apply Student &amp; Pro Promos</h3>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5" id="promo-chips-grid">
+                <button type="button" data-promo="CAMPUS20" class="promo-chip-btn p-3 rounded-xl border-2 border-[#0F5132] bg-emerald-50/50 text-left">
+                  <div class="text-xs font-extrabold text-slate-900">CAMPUS20</div>
+                  <div class="text-[11px] text-emerald-700 font-semibold">20% OFF (up to ₹45)</div>
+                </button>
+                <button type="button" data-promo="FIRST50" class="promo-chip-btn p-3 rounded-xl border border-stone-200 bg-white text-left">
+                  <div class="text-xs font-extrabold text-slate-900">FIRST50</div>
+                  <div class="text-[11px] text-slate-500">Flat ₹50 OFF (₹149+)</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Itemized Bill -->
+            <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-2xs space-y-4">
+              <h3 class="text-sm font-extrabold text-slate-900">Zero-Surprise Bill Summary</h3>
+
+              <div class="space-y-2.5 text-xs text-slate-600 border-b border-stone-100 pb-3.5">
+                <div class="flex justify-between">
+                  <span>Meal Subtotal (All-Inclusive)</span>
+                  <span class="font-bold text-slate-900" id="bill-subtotal">₹0</span>
+                </div>
+                <div class="flex justify-between text-emerald-700 font-semibold">
+                  <span id="bill-promo-name">Promo Discount (CAMPUS20)</span>
+                  <span id="bill-promo-amt">-₹0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span id="bill-del-name">Smart Drop Zone Delivery</span>
+                  <span class="font-bold text-emerald-700" id="bill-del-amt">₹0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Platform &amp; Packaging Fee</span>
+                  <span class="font-bold text-emerald-700" id="bill-plat-amt">₹0</span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-between text-xs">
+                <span class="font-semibold text-amber-950">Total saved vs. regular apps:</span>
+                <span class="font-extrabold text-amber-800 text-sm" id="bill-total-saved">₹74 Saved</span>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-500">Final Payable</div>
+                  <div class="text-2xl font-black text-slate-900" id="bill-final-total">₹0</div>
+                </div>
+                <button type="button" id="btn-place-order" class="px-6 py-3.5 rounded-2xl bg-[#0F5132] hover:bg-[#146C43] text-white font-extrabold text-sm shadow-sm transition-colors flex items-center gap-2">
+                  <span>Place Order &amp; Pay</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STAGE 3: LIVE ORDER TRACKING ==================== -->
+      <div id="cust-stage-3" class="cust-stage hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          
+          <!-- Left: Visual Route Card + Assigned Rider Card -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white rounded-3xl border border-stone-200/90 overflow-hidden shadow-2xs">
+              <div class="px-5 py-3.5 bg-stone-50 border-b border-stone-200/80 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-900">Batch Corridor Live</span>
+                  <span class="text-xs font-bold text-slate-700" id="track-order-num">Order #TP-2048</span>
+                </div>
+                <div class="text-xs font-extrabold text-[#0F5132]" id="track-eta-label">Arriving in 18 mins</div>
+              </div>
+
+              <!-- Clean Visual Route Illustration -->
+              <div class="p-4 bg-[#F5F4F0]">
+                <svg viewBox="0 0 600 220" class="w-full h-auto rounded-2xl bg-white border border-stone-200">
+                  <!-- Soft Campus / Office Zones -->
+                  <rect x="24" y="24" width="155" height="65" rx="12" fill="#ECFDF5" />
+                  <text x="101" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Partner Tiffin Kitchen</text>
+
+                  <rect x="220" y="24" width="160" height="65" rx="12" fill="#FFFBEB" />
+                  <text x="300" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Express Campus Corridor</text>
+
+                  <rect x="420" y="24" width="155" height="65" rx="12" fill="#ECFDF5" />
+                  <text x="497" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46" id="svg-hub-name">Campus Main Gate Hub</text>
+
+                  <!-- Route Path -->
+                  <path d="M 95 145 L 505 145" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round" />
+                  <path d="M 95 145 L 505 145" stroke="#047857" stroke-width="6" stroke-linecap="round" class="route-dash" />
+
+                  <!-- Kitchen Node -->
+                  <circle cx="95" cy="145" r="14" fill="#0F5132" />
+                  <text x="95" y="149" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">K</text>
+                  <text x="95" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Kitchen</text>
+
+                  <!-- Hub Node -->
+                  <circle cx="505" cy="145" r="14" fill="#D97706" />
+                  <text x="505" y="149" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">H</text>
+                  <text x="505" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Drop Hub</text>
+
+                  <!-- Moving Rider Scooter -->
+                  <g id="rider-svg-pin" transform="translate(95, 145)">
+                    <circle r="18" fill="#F59E0B" stroke="#FFFFFF" stroke-width="3" />
+                    <text y="5" text-anchor="middle" font-size="14">🛵</text>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Assigned Rider & 4-Digit Handoff PIN -->
+              <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-[#0F5132] font-display font-extrabold text-sm flex items-center justify-center">
+                    RK
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-extrabold text-slate-900">Rohan K.</span>
+                      <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[11px] font-bold">4.9 ★ • Batch #B-14</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5" id="track-rider-sub">Bundled 3-order campus drop • Electric Bike</p>
+                  </div>
+                </div>
+
+                <div class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-right">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Handoff PIN</div>
+                  <div class="text-base font-black text-slate-900 tracking-widest" id="track-handoff-pin">4928</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: 4-Step Visual Progress Tracker + Presenter Demo Next Stage Button -->
+          <div class="lg:col-span-5 bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-2xs space-y-5">
+            <div class="flex items-start justify-between gap-2 border-b border-stone-100 pb-3.5">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#047857]">Real-Time Synced Status</span>
+                <h2 class="text-lg font-extrabold text-slate-900 mt-0.5" id="track-headline">1. Order Confirmed</h2>
+              </div>
+              <!-- Subtle Demo Next Stage Button -->
+              <button type="button" id="btn-demo-next-stage" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold transition-colors shrink-0 flex items-center gap-1">
+                <span>Demo Next Stage</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <!-- 4-Step Vertical Progress Tracker -->
+            <div id="tracking-steps-list" class="space-y-4">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Order Summary Box -->
+            <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-1.5 text-xs">
+              <div class="font-bold text-slate-900" id="track-slot-hub">Campus Main Gate Hub • ASAP</div>
+              <div class="text-slate-600" id="track-items-summary">1x Everyday Student Thali</div>
+              <div class="pt-1.5 border-t border-stone-200 flex justify-between font-extrabold text-slate-900">
+                <span>Paid via <span id="track-pay-method">UPI Instant</span></span>
+                <span id="track-paid-amt">₹95</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STAGE 4: DELIVER & RATE ==================== -->
+      <div id="cust-stage-4" class="cust-stage hidden max-w-xl mx-auto">
+        <div class="bg-white rounded-3xl border border-stone-200/90 p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="text-center space-y-2">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-[#0F5132] flex items-center justify-center mx-auto">
+              <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-800">Delivered On Time at Drop Zone!</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Enjoy Your Meal!</h2>
+            <p class="text-xs sm:text-sm text-slate-500" id="deliver-savings-recap">
+              You saved ₹74 and 15 mins of waiting on this order.
+            </p>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Meal Quality Rating -->
+            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-slate-500 uppercase">Meal Quality</div>
+                <div class="text-sm font-extrabold text-slate-900">Freshness &amp; Portion</div>
+              </div>
+              <div class="flex items-center gap-1" id="stars-meal"></div>
+            </div>
+
+            <!-- Delivery Experience Rating -->
+            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-slate-500 uppercase">Delivery Experience</div>
+                <div class="text-sm font-extrabold text-slate-900">Rohan K. • Drop Zone Handoff</div>
+              </div>
+              <div class="flex items-center gap-1" id="stars-delivery"></div>
+            </div>
+
+            <!-- Quick Feedback Tags -->
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-slate-700">Quick Feedback Tags</div>
+              <div class="flex flex-wrap gap-2" id="feedback-tags-wrap">
+                <button type="button" class="fb-chip px-3 py-1.5 rounded-full text-xs font-bold border border-stone-300 bg-white text-slate-700">On-Time Break Drop</button>
+                <button type="button" class="fb-chip px-3 py-1.5 rounded-full text-xs font-bold border border-stone-300 bg-white text-slate-700">Hot &amp; Fresh</button>
+                <button type="button" class="fb-chip px-3 py-1.5 rounded-full text-xs font-bold border border-stone-300 bg-white text-slate-700">Great Value</button>
+                <button type="button" class="fb-chip px-3 py-1.5 rounded-full text-xs font-bold border border-stone-300 bg-white text-slate-700">Zero Hidden Fees</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="btn-submit-start-new" class="w-full py-3.5 px-5 rounded-2xl bg-[#0F5132] hover:bg-[#146C43] text-white font-extrabold text-sm shadow-sm transition-colors">
+            Submit &amp; Start New Order
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: PARTNER SYNC (KITCHEN & RIDER COMBINED SPLIT VIEW)       -->
+    <!-- ================================================================ -->
+    <section id="view-partner" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-[#0F5132] border border-emerald-200">
+            Live Two-Way Sync
+          </span>
+          <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Partner Operations — Kitchen &amp; Batch Rider</h1>
+          <p class="text-xs text-slate-500">Every button below updates the Customer App's live order tracker in real time.</p>
+        </div>
+        <button type="button" id="btn-load-sample-order" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-800 text-xs font-bold">
+          Reset Demo Order
+        </button>
+      </div>
+
+      <!-- Combined Split Screen -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        
+        <!-- LEFT PANEL: Kitchen Order Queue -->
+        <div class="bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-2xs space-y-5">
+          <div class="flex items-center justify-between border-b border-stone-100 pb-3.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-emerald-100 text-[#0F5132] flex items-center justify-center">
+                <i data-lucide="chef-hat" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Kitchen Order Queue</h2>
+                <p class="text-xs text-slate-500">Sharma Homestyle &amp; Campus Kitchens</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800">89% Kitchen Payout</span>
+          </div>
+
+          <div id="partner-kitchen-body" class="space-y-4">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: Delivery Partner Batch App -->
+        <div class="bg-slate-900 text-white rounded-3xl border border-slate-800 p-5 sm:p-6 shadow-md space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-[#047857] text-white font-display font-extrabold flex items-center justify-center text-sm">
+                RK
+              </div>
+              <div>
+                <h2 class="text-base font-extrabold text-white">Delivery Partner Batch App</h2>
+                <p class="text-xs text-emerald-400 font-semibold">Rohan K. • 4.9 ★ • Batch #B-14</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Batch Payout</div>
+              <div class="text-base font-black text-amber-400">+₹65 (3 Drops)</div>
+            </div>
+          </div>
+
+          <div id="partner-rider-body" class="space-y-4">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== COMPACT 'HOW WE EARN' MODAL ==================== -->
+  <div id="revenue-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-stone-200 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900">Sustainable Business Model</span>
+          <h3 class="text-lg font-extrabold text-slate-900 mt-1">How TiffinPass Earns While Keeping Fees ₹0</h3>
+        </div>
+        <button type="button" id="btn-close-revenue" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-stone-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Instead of charging students &amp; professionals ₹50+ in hidden delivery/platform fees per meal, TiffinPass batches orders into single Campus &amp; IT-Park Drop Zones (cutting delivery cost from ₹45 to ₹14/order) and earns through 3 sustainable streams:
+      </p>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1">
+          <div class="font-extrabold text-[#0F5132]">1. Student &amp; Pro Pass Subscriptions (₹99 / ₹199 per month)</div>
+          <p class="text-slate-600">Predictable recurring revenue from daily diners unlocking unlimited ₹0 Drop-Zone deliveries.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1">
+          <div class="font-extrabold text-amber-900">2. Fair 11% Kitchen Batch Commission</div>
+          <p class="text-slate-600">Kitchens happily pay 11% (vs. 28% on legacy apps) because bulk break-time batches boost kitchen output.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-1">
+          <div class="font-extrabold text-slate-900">3. Campus / Corporate Meal Wallet Sponsorships &amp; Guest Fees</div>
+          <p class="text-slate-600">HR corporate meal tie-ups, featured lunch-slot placements, plus ₹29 fee on non-pass guest orders.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" id="btn-done-revenue" class="px-5 py-2.5 rounded-xl bg-[#0F5132] text-white text-xs font-extrabold hover:bg-[#146C43]">
+          Got It
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== SUPABASE LIVE CLOUD CONFIG ====================
+    const SUPABASE_URL = 'https://usxazgwsebaiaxksglkk.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_SosQHsCj78bI7VZeUR8mUw_UcDYFJ4G';
+
+    let sb = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch (e) {
+      console.warn('Supabase init fallback:', e);
+    }
+
+    // ==================== MEAL CATALOG DATA (6 REALISTIC MEALS) ====================
+    const MEALS = [
+      {
+        id: 'm-1',
+        name: 'Everyday Ghar-Ki-Thali (4 Phulka, Dal, Sabzi & Rice)',
+        kitchen: 'Sharma Homestyle Tiffins',
+        price: 109,
+        legacyPrice: 175,
+        prepTime: '18 mins',
+        rating: 4.9,
+        veg: true,
+        tags: ['Under ₹129', '1:00 PM Break Slot'],
+        img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80'
+      },
+      {
+        id: 'm-2',
+        name: 'Grilled Paneer & Quinoa Power Bowl (38g Protein)',
+        kitchen: 'FitDesk Office Kitchen',
+        price: 159,
+        legacyPrice: 235,
+        prepTime: '20 mins',
+        rating: 4.9,
+        veg: true,
+        tags: ['1:00 PM Break Slot', 'High-Protein Office'],
+        img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80'
+      },
+      {
+        id: 'm-3',
+        name: 'Rajma Chawal Comfort Bowl + Chilled Masala Chaas',
+        kitchen: 'Campus Bowl Co.',
+        price: 99,
+        legacyPrice: 162,
+        prepTime: '15 mins',
+        rating: 4.8,
+        veg: true,
+        tags: ['Under ₹129', '1:00 PM Break Slot', 'Hostel Combos'],
+        img: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80'
+      },
+      {
+        id: 'm-4',
+        name: 'Smoky Chicken Tikka & Brown Rice Macro Box (44g Protein)',
+        kitchen: 'FitDesk Office Kitchen',
+        price: 175,
+        legacyPrice: 255,
+        prepTime: '22 mins',
+        rating: 4.8,
+        veg: false,
+        tags: ['1:00 PM Break Slot', 'High-Protein Office'],
+        img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80'
+      },
+      {
+        id: 'm-5',
+        name: 'Mysore Masala Dosa + Ghee Idli & Filter Coffee',
+        kitchen: 'Udupi Express Tiffins',
+        price: 115,
+        legacyPrice: 179,
+        prepTime: '16 mins',
+        rating: 4.8,
+        veg: true,
+        tags: ['Under ₹129', '1:00 PM Break Slot'],
+        img: 'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=600&q=80'
+      },
+      {
+        id: 'm-6',
+        name: 'Double Paneer Tikka Wheat Roll + Mint Dip Combo',
+        kitchen: 'NightOwl Hostel Kitchen',
+        price: 119,
+        legacyPrice: 185,
+        prepTime: '19 mins',
+        rating: 4.7,
+        veg: true,
+        tags: ['Under ₹129', 'Hostel Combos'],
+        img: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80'
+      }
+    ];
+
+    const FILTER_CHIPS = ['All Meals', 'Under ₹129', '1:00 PM Break Slot', 'High-Protein Office', 'Hostel Combos'];
+
+    const TRACK_STEPS = [
+      { title: '1. Order Confirmed', sub: 'Added to Campus/Office Drop-Zone Batch' },
+      { title: '2. Kitchen Preparing', sub: 'Freshly cooking for your scheduled break slot' },
+      { title: '3. Rider Batch Pickup & En Route', sub: 'Rohan K. picked up Batch #B-14 & heading to Hub' },
+      { title: '4. Delivered at Drop Zone', sub: 'Handoff completed with 4-digit PIN' }
+    ];
+
+    // ==================== APPLICATION STATE ====================
+    const state = {
+      cloudConnected: false,
+      activeView: 'customer',    // 'customer' | 'partner'
+      customerStage: 1,          // 1 | 2 | 3 | 4
+      hasPass: true,             // true = Student/Pro Pass ₹99/mo, false = Standard User
+      selectedFilter: 'All Meals',
+      searchQuery: '',
+      cart: [
+        { mealId: 'm-1', qty: 1 }
+      ],
+      deliveryMode: 'dropzone',  // 'dropzone' | 'doorstep'
+      dropHub: 'Campus Main Gate Hub',
+      selectedSlot: 'ASAP • 22 mins',
+      selectedPromo: 'CAMPUS20', // 'CAMPUS20' | 'FIRST50' | null
+      paymentMethod: 'UPI Instant',
+      // Active Order Synced Between Customer App, Partner Sync & Supabase
+      order: {
+        id: 'TP-2048',
+        items: [{ name: 'Everyday Ghar-Ki-Thali', qty: 1, price: 109 }],
+        subtotal: 109,
+        totalPaid: 87,
+        totalSaved: 88,
+        deliveryMode: 'dropzone',
+        dropHub: 'Campus Main Gate Hub',
+        slot: 'ASAP • 22 mins',
+        paymentMethod: 'UPI Instant',
+        pin: '4928',
+        stageIdx: 0, // 0: Confirmed, 1: Preparing, 2: En Route, 3: Delivered
+        etaMins: 22
+      },
+      mealRating: 5,
+      deliveryRating: 5
+    };
+
+    const STATUS_NAMES = ['Confirmed', 'Preparing', 'En Route', 'Delivered'];
+
+    // ==================== HELPERS & CLOUD SYNC ====================
+    function setCloudBadge(isLive) {
+      state.cloudConnected = isLive;
+      const badge = document.getElementById('cloud-status-badge');
+      const text = document.getElementById('cloud-status-text');
+      if (!badge || !text) return;
+      if (isLive) {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        badge.querySelector('span').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+        text.textContent = 'Cloud Sync Live';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200';
+        badge.querySelector('span').className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+        text.textContent = 'Local Demo Mode';
+      }
+    }
+
+    function applyCloudRowToOrder(row) {
+      if (!row) return;
+      const idx = Math.max(0, STATUS_NAMES.indexOf(row.status));
+      const etaMap = [22, 16, 8, 0];
+      const prevStage = state.order ? state.order.stageIdx : -1;
+
+      state.order = {
+        id: row.id,
+        items: [{ name: row.items_summary, qty: 1, price: row.total_paid }],
+        subtotal: Math.round(row.kitchen_payout / 0.89) || row.total_paid,
+        totalPaid: row.total_paid,
+        totalSaved: Math.max(45, Math.round(row.total_paid * 0.65)),
+        deliveryMode: row.drop_zone === 'Direct Doorstep' ? 'doorstep' : 'dropzone',
+        dropHub: row.drop_zone,
+        slot: row.delivery_slot,
+        paymentMethod: 'UPI Instant',
+        pin: row.handoff_pin,
+        stageIdx: idx,
+        etaMins: etaMap[idx] ?? 15
+      };
+
+      if (state.activeView === 'customer' && state.customerStage >= 3) {
+        if (idx === 3 && prevStage !== 3) {
+          state.customerStage = 4;
+        } else if (idx < 3 && state.customerStage === 4) {
+          state.customerStage = 3;
+        }
+      }
+    }
+
+    async function loadLatestCloudOrder() {
+      if (!sb) return false;
+      try {
+        const { data, error } = await sb
+          .from('tiffin_orders')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        if (error) return false;
+        if (data && data.length > 0) {
+          applyCloudRowToOrder(data[0]);
+        }
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function syncOrderToCloud(ord) {
+      if (!sb || !state.cloudConnected || !ord) return;
+      try {
+        const kitchenPayout = Math.round(ord.subtotal * 0.89);
+        await sb.from('tiffin_orders').upsert({
+          id: ord.id,
+          customer_name: state.hasPass ? 'Pass Member' : 'Guest Diner',
+          pass_tier: state.hasPass ? 'Student/Pro Pass' : 'Standard User',
+          items_summary: ord.items.map(i => `${i.qty}x ${i.name}`).join(', '),
+          drop_zone: ord.dropHub,
+          delivery_slot: ord.slot,
+          total_paid: ord.totalPaid,
+          kitchen_payout: kitchenPayout,
+          rider_earning: 22,
+          handoff_pin: ord.pin,
+          status: STATUS_NAMES[ord.stageIdx] || 'Confirmed'
+        });
+      } catch (err) {
+        console.warn('Cloud upsert skipped:', err);
+      }
+    }
+
+    async function initCloudSync() {
+      const ok = await loadLatestCloudOrder();
+      setCloudBadge(ok);
+      renderAll();
+
+      if (!ok || !sb) return;
+
+      try {
+        sb.channel('tiffinpass-live-sync')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'tiffin_orders' }, async () => {
+            await loadLatestCloudOrder();
+            renderAll();
+          })
+          .subscribe();
+      } catch (wsErr) {
+        console.warn('WebSocket fallback to polling:', wsErr);
+      }
+
+      setInterval(async () => {
+        const refreshed = await loadLatestCloudOrder();
+        if (refreshed) {
+          setCloudBadge(true);
+          renderAll();
+        }
+      }, 3500);
+    }
+
+    function showToast(text, tone = 'forest') {
+      const box = document.getElementById('toast-container');
+      const colors = {
+        forest: 'bg-[#0F5132] text-white border-emerald-500',
+        amber: 'bg-amber-500 text-slate-950 border-amber-300',
+        dark: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs font-bold ${colors[tone] || colors.forest}`;
+      el.textContent = text;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function imgFallback(el, title) {
+      el.onerror = null;
+      el.src = `https://placehold.co/600x400/0F5132/FFFFFF?text=${encodeURIComponent(title || 'TiffinPass Meal')}`;
+    }
+
+    function getCartItemsDetailed() {
+      return state.cart.map(c => {
+        const meal = MEALS.find(m => m.id === c.mealId);
+        return meal ? { ...meal, qty: c.qty } : null;
+      }).filter(Boolean);
+    }
+
+    function getCartSubtotal() {
+      return getCartItemsDetailed().reduce((acc, item) => acc + item.price * item.qty, 0);
+    }
+
+    function getCartLegacyTotal() {
+      return getCartItemsDetailed().reduce((acc, item) => acc + item.legacyPrice * item.qty, 0);
+    }
+
+    function getCartCount() {
+      return state.cart.reduce((acc, item) => acc + item.qty, 0);
+    }
+
+    function addMealToCart(mealId) {
+      const found = state.cart.find(c => c.mealId === mealId);
+      if (found) found.qty += 1;
+      else state.cart.push({ mealId, qty: 1 });
+      const meal = MEALS.find(m => m.id === mealId);
+      if (meal) showToast(`Added ${meal.name.split('(')[0].trim()}`, 'forest');
+      renderAll();
+    }
+
+    function stepCartQty(mealId, delta) {
+      const idx = state.cart.findIndex(c => c.mealId === mealId);
+      if (idx === -1) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+      if (state.cart.length === 0 && state.customerStage === 2) state.customerStage = 1;
+      renderAll();
+    }
+
+    function computeBill() {
+      const subtotal = getCartSubtotal();
+      const legacySub = getCartLegacyTotal();
+      let promoDiscount = 0;
+      if (state.selectedPromo === 'CAMPUS20' && subtotal > 0) {
+        promoDiscount = Math.min(Math.round(subtotal * 0.2), 45);
+      } else if (state.selectedPromo === 'FIRST50' && subtotal >= 149) {
+        promoDiscount = 50;
+      }
+
+      const delFee = state.deliveryMode === 'doorstep'
+        ? 29
+        : state.hasPass ? 0 : 15;
+      const platFee = state.hasPass ? 0 : 12;
+      const finalTotal = Math.max(subtotal - promoDiscount + delFee + platFee, 0);
+      const legacyGrand = legacySub + 35 + 15; // Legacy delivery + platform/packaging
+      const totalSaved = Math.max(legacyGrand - finalTotal, 15);
+
+      return { subtotal, promoDiscount, delFee, platFee, finalTotal, totalSaved };
+    }
+
+    function advanceLiveOrderStage() {
+      if (!state.order) return;
+      if (state.order.stageIdx < 3) {
+        state.order.stageIdx += 1;
+        const s = state.order.stageIdx;
+        if (s === 1) {
+          state.order.etaMins = 16;
+          showToast('Kitchen accepted & started preparing meal', 'forest');
+        } else if (s === 2) {
+          state.order.etaMins = 8;
+          showToast('Rider Rohan K. picked up Batch #B-14', 'dark');
+        } else if (s === 3) {
+          state.order.etaMins = 0;
+          state.customerStage = 4;
+          showToast('Order delivered at Drop Hub!', 'amber');
+        }
+        syncOrderToCloud(state.order);
+        renderAll();
+      }
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderHeader() {
+      const btnPass = document.getElementById('btn-pass-active');
+      const btnGuest = document.getElementById('btn-pass-guest');
+
+      if (state.hasPass) {
+        btnPass.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all bg-[#0F5132] text-white shadow-2xs';
+        btnGuest.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-600 hover:text-slate-900';
+      } else {
+        btnPass.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all text-slate-600 hover:text-slate-900';
+        btnGuest.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all bg-slate-800 text-white shadow-2xs';
+      }
+
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        const active = btn.dataset.view === state.activeView;
+        btn.className = active
+          ? 'main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 bg-white text-[#0F5132] shadow-2xs'
+          : 'main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+      });
+
+      document.getElementById('view-customer').classList.toggle('hidden', state.activeView !== 'customer');
+      document.getElementById('view-partner').classList.toggle('hidden', state.activeView !== 'partner');
+    }
+
+    function renderStageStepper() {
+      const stages = [
+        { num: 1, title: '1. Browse & Select' },
+        { num: 2, title: '2. Smart Checkout' },
+        { num: 3, title: '3. Live Tracking' },
+        { num: 4, title: '4. Deliver & Rate' }
+      ];
+
+      document.getElementById('stage-stepper').innerHTML = stages.map(st => {
+        const active = st.num === state.customerStage;
+        const done = st.num < state.customerStage;
+        const cls = active
+          ? 'bg-[#0F5132] text-white border-[#0F5132] shadow-2xs'
+          : done
+            ? 'bg-emerald-50 text-[#0F5132] border-emerald-200'
+            : 'bg-stone-50 text-slate-400 border-stone-200/80';
+        return `
+          <button type="button" data-jump-stage="${st.num}" class="stage-step-btn px-2.5 py-2 rounded-xl border text-center text-[11px] sm:text-xs font-extrabold truncate transition-all ${cls}">
+            ${done ? '✓ ' : ''}${st.title}
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.cust-stage').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`cust-stage-${state.customerStage}`).classList.remove('hidden');
+
+      const floatBar = document.getElementById('floating-cart-bar');
+      const count = getCartCount();
+      if (state.customerStage === 1 && count > 0) {
+        floatBar.classList.remove('hidden');
+        document.getElementById('float-count').textContent = count;
+        document.getElementById('float-title').textContent = `₹${getCartSubtotal()} All-Inclusive • ${count} meal${count > 1 ? 's' : ''}`;
+        document.getElementById('float-sub').textContent = state.hasPass
+          ? '₹0 Delivery via Campus/Office Drop Zone'
+          : 'Switch to Student/Pro Pass for ₹0 Delivery';
+      } else {
+        floatBar.classList.add('hidden');
+      }
+    }
+
+    function renderStage1Meals() {
+      document.getElementById('hero-badge-text').textContent = state.hasPass
+        ? 'Student & Pro Pass Active • ₹0 Delivery & Platform Fee'
+        : 'Standard User • Activate ₹99/mo Pass for ₹0 Drop-Zone Fees';
+
+      document.getElementById('filter-chips-bar').innerHTML = FILTER_CHIPS.map(chip => {
+        const active = state.selectedFilter === chip;
+        return `
+          <button type="button" data-chip="${chip}" class="filter-chip-btn shrink-0 px-4 py-2 rounded-xl text-xs font-extrabold border transition-all ${
+            active
+              ? 'bg-[#0F5132] text-white border-[#0F5132] shadow-2xs'
+              : 'bg-white text-slate-700 border-stone-200 hover:border-emerald-400'
+          }">
+            ${chip}
+          </button>
+        `;
+      }).join('');
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = MEALS.filter(m => {
+        if (state.selectedFilter !== 'All Meals' && !m.tags.includes(state.selectedFilter)) return false;
+        if (q && !m.name.toLowerCase().includes(q) && !m.kitchen.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('meals-grid').innerHTML = filtered.map(meal => {
+        const inCart = state.cart.find(c => c.mealId === meal.id);
+        return `
+          <div class="bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <div class="relative h-44 bg-stone-100 overflow-hidden">
+                <img src="${meal.img}" alt="${meal.name}" onerror="imgFallback(this, '${meal.name}')" class="w-full h-full object-cover" />
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#0F5132]/95 text-white text-[11px] font-extrabold shadow-xs">
+                  ₹${meal.price} all-in
+                </span>
+                <span class="absolute bottom-3 right-3 px-2 py-0.5 rounded-md bg-white/95 text-slate-800 text-[11px] font-bold shadow-2xs">
+                  ⏱ ${meal.prepTime}
+                </span>
+              </div>
+
+              <div class="p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-3.5 h-3.5 rounded-xs border ${meal.veg ? 'border-emerald-600' : 'border-rose-600'} flex items-center justify-center shrink-0">
+                      <span class="w-2 h-2 rounded-full ${meal.veg ? 'bg-emerald-600' : 'bg-rose-600'}"></span>
+                    </span>
+                    <span class="text-xs font-bold text-slate-500 truncate">${meal.kitchen}</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-[#0F5132] text-xs font-extrabold shrink-0">${meal.rating} ★</span>
+                </div>
+
+                <h3 class="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2">${meal.name}</h3>
+
+                <div class="flex items-baseline gap-2 pt-0.5">
+                  <span class="text-base font-black text-slate-900">₹${meal.price} all-in</span>
+                  <span class="text-xs text-slate-400 line-through">₹${meal.legacyPrice} on regular apps</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-4 pb-4 pt-2 border-t border-stone-100 flex items-center justify-between">
+              <span class="text-[11px] font-bold text-amber-700">Save ₹${meal.legacyPrice - meal.price}</span>
+              ${
+                inCart
+                  ? `<div class="flex items-center gap-3 bg-[#0F5132] text-white rounded-xl px-3 py-1.5 text-xs font-extrabold">
+                      <button type="button" data-meal-id="${meal.id}" data-delta="-1" class="btn-qty">−</button>
+                      <span>${inCart.qty}</span>
+                      <button type="button" data-meal-id="${meal.id}" data-delta="1" class="btn-qty">+</button>
+                    </div>`
+                  : `<button type="button" data-add-meal="${meal.id}" class="btn-add-meal px-4 py-1.5 rounded-xl bg-emerald-50 hover:bg-[#0F5132] text-[#0F5132] hover:text-white border border-emerald-200 text-xs font-extrabold transition-colors">
+                      + Add
+                    </button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStage2Checkout() {
+      const items = getCartItemsDetailed();
+      document.getElementById('checkout-cart-list').innerHTML = items.map(item => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900">${item.name}</div>
+            <div class="text-[11px] text-slate-500">${item.kitchen} • ₹${item.price} all-in</div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="flex items-center gap-2 border border-stone-300 rounded-lg px-2 py-1 text-xs font-extrabold">
+              <button type="button" data-meal-id="${item.id}" data-delta="-1" class="btn-qty text-slate-600">−</button>
+              <span>${item.qty}</span>
+              <button type="button" data-meal-id="${item.id}" data-delta="1" class="btn-qty text-[#0F5132]">+</button>
+            </div>
+            <div class="w-12 text-right text-xs sm:text-sm font-extrabold text-slate-900">₹${item.price * item.qty}</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('badge-dz-fee').textContent = state.hasPass ? '₹0 FEE' : '₹15 BATCH';
+      document.getElementById('card-mode-dropzone').className = state.deliveryMode === 'dropzone'
+        ? 'p-4 rounded-2xl border-2 border-[#0F5132] bg-emerald-50/50 cursor-pointer transition-all flex items-start gap-3'
+        : 'p-4 rounded-2xl border border-stone-200 bg-white cursor-pointer transition-all flex items-start gap-3';
+      document.getElementById('card-mode-doorstep').className = state.deliveryMode === 'doorstep'
+        ? 'p-4 rounded-2xl border-2 border-[#0F5132] bg-emerald-50/50 cursor-pointer transition-all flex items-start gap-3'
+        : 'p-4 rounded-2xl border border-stone-200 bg-white cursor-pointer transition-all flex items-start gap-3';
+
+      document.querySelectorAll('.slot-chip-btn').forEach(btn => {
+        const active = btn.dataset.slot === state.selectedSlot;
+        btn.className = active
+          ? 'slot-chip-btn p-3 rounded-xl border-2 border-[#0F5132] bg-emerald-50/50 text-left'
+          : 'slot-chip-btn p-3 rounded-xl border border-stone-200 bg-white text-left hover:border-emerald-300';
+      });
+
+      document.querySelectorAll('.pay-chip-btn').forEach(btn => {
+        const active = btn.dataset.pay === state.paymentMethod;
+        btn.className = active
+          ? 'pay-chip-btn p-3 rounded-xl border-2 border-[#0F5132] bg-emerald-50/50 text-center'
+          : 'pay-chip-btn p-3 rounded-xl border border-stone-200 bg-white text-center hover:border-emerald-300';
+      });
+
+      const subtotal = getCartSubtotal();
+      document.querySelectorAll('.promo-chip-btn').forEach(btn => {
+        const code = btn.dataset.promo;
+        const active = state.selectedPromo === code;
+        const disabled = code === 'FIRST50' && subtotal < 149;
+        btn.className = disabled
+          ? 'promo-chip-btn p-3 rounded-xl border border-stone-200 bg-stone-50 opacity-50 text-left cursor-not-allowed'
+          : active
+            ? 'promo-chip-btn p-3 rounded-xl border-2 border-[#0F5132] bg-emerald-50/50 text-left'
+            : 'promo-chip-btn p-3 rounded-xl border border-stone-200 bg-white text-left hover:border-emerald-300';
+      });
+
+      const bill = computeBill();
+      document.getElementById('bill-subtotal').textContent = `₹${bill.subtotal}`;
+      document.getElementById('bill-promo-name').textContent = state.selectedPromo ? `Promo (${state.selectedPromo})` : 'Promo Discount';
+      document.getElementById('bill-promo-amt').textContent = `-₹${bill.promoDiscount}`;
+      document.getElementById('bill-del-name').textContent = state.deliveryMode === 'dropzone'
+        ? `Smart Drop Zone (${state.dropHub})`
+        : 'Direct Doorstep Delivery';
+      document.getElementById('bill-del-amt').textContent = bill.delFee === 0 ? '₹0 (Pass Benefit)' : `₹${bill.delFee}`;
+      document.getElementById('bill-plat-amt').textContent = bill.platFee === 0 ? '₹0 (Pass Waived)' : `₹${bill.platFee}`;
+      document.getElementById('bill-total-saved').textContent = `₹${bill.totalSaved} Saved`;
+      document.getElementById('bill-final-total').textContent = `₹${bill.finalTotal}`;
+    }
+
+    function renderStage3Tracking() {
+      const ord = state.order;
+      if (!ord) return;
+
+      document.getElementById('track-order-num').textContent = `Order #${ord.id}`;
+      document.getElementById('track-eta-label').textContent = ord.etaMins > 0 ? `Arriving in ${ord.etaMins} mins` : 'Delivered at Hub!';
+      document.getElementById('svg-hub-name').textContent = ord.dropHub;
+      document.getElementById('track-handoff-pin').textContent = ord.pin;
+      document.getElementById('track-headline').textContent = TRACK_STEPS[ord.stageIdx].title;
+      document.getElementById('track-slot-hub').textContent = `${ord.dropHub} • ${ord.slot}`;
+      document.getElementById('track-items-summary').textContent = ord.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+      document.getElementById('track-pay-method').textContent = ord.paymentMethod;
+      document.getElementById('track-paid-amt').textContent = `₹${ord.totalPaid}`;
+
+      const scooterX = [95, 160, 340, 505][ord.stageIdx] || 95;
+      const pinEl = document.getElementById('rider-svg-pin');
+      if (pinEl) pinEl.setAttribute('transform', `translate(${scooterX}, 145)`);
+
+      document.getElementById('tracking-steps-list').innerHTML = TRACK_STEPS.map((step, idx) => {
+        const done = idx < ord.stageIdx;
+        const curr = idx === ord.stageIdx;
+        return `
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${
+              done
+                ? 'bg-[#047857] text-white'
+                : curr
+                  ? 'bg-[#F59E0B] text-slate-950 ring-4 ring-amber-100'
+                  : 'bg-stone-100 text-slate-400'
+            }">
+              ${done ? '✓' : idx + 1}
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-extrabold ${curr ? 'text-[#0F5132]' : done ? 'text-slate-900' : 'text-slate-400'}">
+                ${step.title}
+              </div>
+              <div class="text-[11px] text-slate-500">${step.sub}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStage4Rating() {
+      if (state.order) {
+        document.getElementById('deliver-savings-recap').textContent =
+          `Delivered to ${state.order.dropHub} • You saved ₹${state.order.totalSaved} vs. regular apps!`;
+      }
+
+      const drawStars = (elId, val, key) => {
+        document.getElementById(elId).innerHTML = [1, 2, 3, 4, 5].map(n => `
+          <button type="button" data-rate-key="${key}" data-rate-val="${n}" class="star-btn text-2xl transition-transform hover:scale-110 ${
+            n <= val ? 'text-[#F59E0B]' : 'text-stone-300'
+          }">★</button>
+        `).join('');
+      };
+      drawStars('stars-meal', state.mealRating, 'meal');
+      drawStars('stars-delivery', state.deliveryRating, 'delivery');
+    }
+
+    function renderPartnerSync() {
+      const ord = state.order;
+      const kitchenBox = document.getElementById('partner-kitchen-body');
+      const riderBox = document.getElementById('partner-rider-body');
+
+      if (!ord) {
+        kitchenBox.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No active order right now. Place an order in Customer App or click Reset Demo Order.</div>`;
+        riderBox.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Waiting for kitchen batch dispatch...</div>`;
+        return;
+      }
+
+      const netPayout = Math.round(ord.subtotal * 0.89);
+      const commFee = ord.subtotal - netPayout;
+      const kStatuses = ['Incoming Order', 'Preparing Meal', 'Food Ready at Counter', 'Picked Up by Rider'];
+
+      kitchenBox.innerHTML = `
+        <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-[#0F5132]">${kStatuses[ord.stageIdx]}</span>
+            <span class="text-xs font-mono font-bold text-slate-600">#${ord.id}</span>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-xs font-extrabold text-slate-900">${ord.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</div>
+            <div class="text-[11px] text-slate-500">Drop Hub: <strong>${ord.dropHub}</strong> • Slot: ${ord.slot}</div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-white border border-stone-200/80 flex items-center justify-between text-xs">
+            <div>
+              <div class="text-slate-500">Order Value: <strong>₹${ord.subtotal}</strong></div>
+              <div class="text-[11px] text-slate-400">Fair 11% Platform Fee: -₹${commFee}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold uppercase text-emerald-700">Kitchen Net Payout</div>
+              <div class="text-base font-black text-[#0F5132]">₹${netPayout}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" id="btn-kitchen-accept" ${ord.stageIdx > 0 ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-[#0F5132] hover:bg-[#146C43] disabled:opacity-40 text-white text-xs font-extrabold transition-colors">
+              ${ord.stageIdx > 0 ? '✓ Accepted' : 'Accept Order'}
+            </button>
+            <button type="button" id="btn-kitchen-ready" ${ord.stageIdx !== 1 ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-[#F59E0B] hover:bg-amber-400 disabled:opacity-40 text-slate-950 text-xs font-extrabold transition-colors">
+              ${ord.stageIdx >= 2 ? '✓ Food Ready' : 'Mark Food Ready'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      riderBox.innerHTML = `
+        <div class="p-4 rounded-2xl bg-slate-800/90 border border-slate-700 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              Optimized 3-Order Campus Route
+            </span>
+            <span class="text-xs font-bold text-amber-300">PIN: #${ord.pin}</span>
+          </div>
+
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-400">Pickup Kitchen:</span>
+              <span class="font-bold text-white">Sharma Homestyle Kitchen</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Batch Drop Destination:</span>
+              <span class="font-bold text-emerald-300">${ord.dropHub}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Pickup Status:</span>
+              <span class="font-bold text-amber-300">${ord.stageIdx < 2 ? 'Waiting for Kitchen Prep' : ord.stageIdx === 2 ? 'Picked Up • En Route' : 'Delivered ✓'}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" id="btn-rider-pickup" ${ord.stageIdx !== 2 && ord.stageIdx !== 1 ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-[#047857] hover:bg-emerald-600 disabled:opacity-40 text-white text-xs font-extrabold transition-colors">
+              ${ord.stageIdx >= 2 ? '✓ Batch Picked Up' : 'Pick Up Batch'}
+            </button>
+            <button type="button" id="btn-rider-drop" ${ord.stageIdx !== 2 ? 'disabled' : ''} class="py-2.5 px-3 rounded-xl bg-[#F59E0B] hover:bg-amber-400 disabled:opacity-40 text-slate-950 text-xs font-extrabold transition-colors">
+              ${ord.stageIdx >= 3 ? '✓ Dropped with PIN' : 'Confirm Drop with PIN'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderStageStepper();
+      renderStage1Meals();
+      renderStage2Checkout();
+      renderStage3Tracking();
+      renderStage4Rating();
+      renderPartnerSync();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    document.getElementById('brand-home-btn').addEventListener('click', () => {
+      state.activeView = 'customer';
+      state.customerStage = 1;
+      renderAll();
+    });
+
+    document.getElementById('btn-pass-active').addEventListener('click', () => {
+      state.hasPass = true;
+      renderAll();
+      showToast('Student/Pro Pass active: ₹0 Delivery & Platform fees', 'forest');
+    });
+
+    document.getElementById('btn-pass-guest').addEventListener('click', () => {
+      state.hasPass = false;
+      renderAll();
+      showToast('Switched to Standard User pricing', 'dark');
+    });
+
+    // How We Earn Modal
+    const revModal = document.getElementById('revenue-modal');
+    document.getElementById('btn-open-revenue').addEventListener('click', () => revModal.classList.remove('hidden'));
+    document.getElementById('btn-close-revenue').addEventListener('click', () => revModal.classList.add('hidden'));
+    document.getElementById('btn-done-revenue').addEventListener('click', () => revModal.classList.add('hidden'));
+
+    // Top View Switcher
+    document.querySelectorAll('.main-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeView = btn.dataset.view;
+        renderAll();
+      });
+    });
+
+    // Stepper Navigation
+    document.getElementById('stage-stepper').addEventListener('click', (e) => {
+      const btn = e.target.closest('.stage-step-btn');
+      if (!btn) return;
+      const target = Number(btn.dataset.jumpStage);
+      if (target === 2 && getCartCount() === 0) {
+        showToast('Add a meal first to open checkout', 'amber');
+        return;
+      }
+      state.customerStage = target;
+      renderAll();
+    });
+
+    // Stage 1: Filter, Search & Add
+    document.getElementById('filter-chips-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-chip-btn');
+      if (!btn) return;
+      state.selectedFilter = btn.dataset.chip;
+      renderStage1Meals();
+    });
+
+    document.getElementById('meal-search').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      document.getElementById('btn-clear-search').classList.toggle('hidden', !state.searchQuery);
+      renderStage1Meals();
+    });
+
+    document.getElementById('btn-clear-search').addEventListener('click', () => {
+      state.searchQuery = '';
+      document.getElementById('meal-search').value = '';
+      document.getElementById('btn-clear-search').classList.add('hidden');
+      renderStage1Meals();
+    });
+
+    document.getElementById('meals-grid').addEventListener('click', (e) => {
+      const addBtn = e.target.closest('.btn-add-meal');
+      if (addBtn) {
+        addMealToCart(addBtn.dataset.addMeal);
+        return;
+      }
+      const qtyBtn = e.target.closest('.btn-qty');
+      if (qtyBtn) {
+        stepCartQty(qtyBtn.dataset.mealId, Number(qtyBtn.dataset.delta));
+      }
+    });
+
+    document.getElementById('btn-to-checkout').addEventListener('click', () => {
+      state.customerStage = 2;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Stage 2: Checkout Controls
+    document.getElementById('btn-back-stage1').addEventListener('click', () => {
+      state.customerStage = 1;
+      renderAll();
+    });
+
+    document.getElementById('checkout-cart-list').addEventListener('click', (e) => {
+      const qtyBtn = e.target.closest('.btn-qty');
+      if (qtyBtn) stepCartQty(qtyBtn.dataset.mealId, Number(qtyBtn.dataset.delta));
+    });
+
+    document.querySelectorAll('input[name="delMode"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        state.deliveryMode = e.target.value;
+        renderStage2Checkout();
+      });
+    });
+
+    document.getElementById('select-drop-hub').addEventListener('change', (e) => {
+      state.dropHub = e.target.value;
+      renderStage2Checkout();
+    });
+
+    document.querySelectorAll('.slot-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedSlot = btn.dataset.slot;
+        renderStage2Checkout();
+      });
+    });
+
+    document.querySelectorAll('.pay-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.paymentMethod = btn.dataset.pay;
+        renderStage2Checkout();
+      });
+    });
+
+    document.querySelectorAll('.promo-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.dataset.promo;
+        if (code === 'FIRST50' && getCartSubtotal() < 149) {
+          showToast('FIRST50 requires ₹149 minimum meal value', 'amber');
+          return;
+        }
+        state.selectedPromo = state.selectedPromo === code ? null : code;
+        renderStage2Checkout();
+      });
+    });
+
+    document.getElementById('btn-place-order').addEventListener('click', () => {
+      const items = getCartItemsDetailed();
+      if (items.length === 0) return;
+      const bill = computeBill();
+
+      state.order = {
+        id: 'TP-' + Math.floor(2000 + Math.random() * 7000),
+        items: items.map(i => ({ name: i.name.split('(')[0].trim(), qty: i.qty, price: i.price })),
+        subtotal: bill.subtotal,
+        totalPaid: bill.finalTotal,
+        totalSaved: bill.totalSaved,
+        deliveryMode: state.deliveryMode,
+        dropHub: state.deliveryMode === 'dropzone' ? state.dropHub : 'Direct Doorstep',
+        slot: state.selectedSlot,
+        paymentMethod: state.paymentMethod,
+        pin: String(Math.floor(1000 + Math.random() * 9000)),
+        stageIdx: 0,
+        etaMins: 22
+      };
+
+      syncOrderToCloud(state.order);
+      state.customerStage = 3;
+      renderAll();
+      showToast(`Order #${state.order.id} placed! Saved ₹${bill.totalSaved}`, 'forest');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Stage 3: Demo Next Stage Button
+    document.getElementById('btn-demo-next-stage').addEventListener('click', () => {
+      advanceLiveOrderStage();
+    });
+
+    // Stage 4: Rating & Reset
+    document.getElementById('cust-stage-4').addEventListener('click', (e) => {
+      const star = e.target.closest('.star-btn');
+      if (star) {
+        const val = Number(star.dataset.rateVal);
+        if (star.dataset.rateKey === 'meal') state.mealRating = val;
+        else state.deliveryRating = val;
+        renderStage4Rating();
+        return;
+      }
+      const chip = e.target.closest('.fb-chip');
+      if (chip) {
+        chip.classList.toggle('bg-[#0F5132]');
+        chip.classList.toggle('text-white');
+        chip.classList.toggle('border-[#0F5132]');
+      }
+    });
+
+    document.getElementById('btn-submit-start-new').addEventListener('click', async () => {
+      const selectedTags = Array.from(document.querySelectorAll('#feedback-tags-wrap .fb-chip.text-white'))
+        .map(el => el.textContent.trim())
+        .join(', ');
+
+      if (sb && state.cloudConnected && state.order) {
+        try {
+          await sb.from('tiffin_orders').update({
+            rating: state.mealRating,
+            feedback: selectedTags || `Meal: ${state.mealRating}/5, Delivery: ${state.deliveryRating}/5`
+          }).eq('id', state.order.id);
+        } catch (err) {}
+      }
+
+      state.cart = [{ mealId: 'm-1', qty: 1 }];
+      state.customerStage = 1;
+      renderAll();
+      showToast('Feedback saved to cloud! Ready for next order', 'forest');
+    });
+
+    // Partner Sync Actions (Kitchen & Rider)
+    document.getElementById('partner-kitchen-body').addEventListener('click', (e) => {
+      if (e.target.closest('#btn-kitchen-accept') && state.order && state.order.stageIdx === 0) {
+        advanceLiveOrderStage();
+      } else if (e.target.closest('#btn-kitchen-ready') && state.order && state.order.stageIdx === 1) {
+        advanceLiveOrderStage();
+      }
+    });
+
+    document.getElementById('partner-rider-body').addEventListener('click', (e) => {
+      if (e.target.closest('#btn-rider-pickup') && state.order && state.order.stageIdx < 2) {
+        state.order.stageIdx = 2;
+        state.order.etaMins = 8;
+        syncOrderToCloud(state.order);
+        showToast('Rider Rohan K. picked up Batch #B-14!', 'dark');
+        renderAll();
+      } else if (e.target.closest('#btn-rider-drop') && state.order && state.order.stageIdx === 2) {
+        advanceLiveOrderStage();
+      }
+    });
+
+    document.getElementById('btn-load-sample-order').addEventListener('click', () => {
+      state.order = {
+        id: 'TP-' + Math.floor(2000 + Math.random() * 7000),
+        items: [{ name: 'Everyday Ghar-Ki-Thali', qty: 1, price: 109 }],
+        subtotal: 109,
+        totalPaid: 87,
+        totalSaved: 88,
+        deliveryMode: 'dropzone',
+        dropHub: 'Campus Main Gate Hub',
+        slot: 'ASAP • 22 mins',
+        paymentMethod: 'UPI Instant',
+        pin: String(Math.floor(1000 + Math.random() * 9000)),
+        stageIdx: 0,
+        etaMins: 22
+      };
+      syncOrderToCloud(state.order);
+      state.customerStage = 3;
+      renderAll();
+      showToast('Reset live demo order in cloud', 'forest');
+    });
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      initCloudSync();
+    });
+  </script>
+</body>
+</html>
